@@ -1,0 +1,156 @@
+:root {
+  --lz-bg: #0b0f14;
+  --lz-surface: #131922;
+  --lz-card: #18202c;
+  --lz-cyan: #00e5ff;
+  --lz-emerald: #00e676;
+  --lz-gradient: linear-gradient(135deg, #00e5ff 0%, #00e676 100%);
+  --lz-text: #f1f5f9;
+  --lz-muted: #94a3b8;
+}
+
+body {
+  background-color: var(--lz-bg);
+  color: var(--lz-text);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  margin: 0;
+}
+
+.navbar-lz {
+  background-color: rgba(11, 15, 20, 0.95);
+  border-bottom: 1px solid rgba(0, 229, 255, 0.25);
+  backdrop-filter: blur(8px);
+}
+
+.btn-lz {
+  background: var(--lz-gradient);
+  color: #071018;
+  font-weight: 700;
+  border: none;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn-lz:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 16px rgba(0, 229, 255, 0.45);
+  color: #071018;
+}
+
+.card-lz {
+  background-color: var(--lz-card);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  color: var(--lz-text);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.card-lz:hover {
+  transform: translateY(-4px);
+  border-color: var(--lz-cyan);
+}
+
+.text-lz-accent {
+  background: var(--lz-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.input-lz {
+  background-color: #0f141c !important;
+  border: 1px solid #2a3648 !important;
+  color: #f8fafc !important;
+}
+
+.input-lz:focus {
+  border-color: var(--lz-cyan) !important;
+  box-shadow: 0 0 0 0.2rem rgba(0, 229, 255, 0.2) !important;
+}
+
+/* Contenedor de imagen con botón flotante Vista Previa */
+.product-img-wrapper {
+  position: relative;
+  width: 100%;
+  height: 190px;
+  background: radial-gradient(circle at center, #1b2636 0%, #0d131c 100%);
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.product-img-wrapper img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.product-img-wrapper:hover img {
+  transform: scale(1.06);
+}
+
+.btn-vista-previa {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.92);
+  background: rgba(11, 15, 20, 0.92);
+  color: #f8fafc;
+  border: 1px solid var(--lz-cyan);
+  border-radius: 999px;
+  padding: 7px 16px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  opacity: 0;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 15px rgba(0, 229, 255, 0.35);
+  white-space: nowrap;
+}
+
+.product-img-wrapper:hover .btn-vista-previa {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+/* Modal Vista Previa estilo E-Commerce Pro */
+.lz-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 8, 13, 0.82);
+  backdrop-filter: blur(6px);
+  z-index: 1055;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.lz-modal-card {
+  background-color: #131922;
+  border: 1px solid rgba(0, 229, 255, 0.35);
+  border-radius: 18px;
+  max-width: 920px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+}
+
+.lz-thumb-btn {
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid #2a3648;
+  background: #0b0f14;
+  padding: 0;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.lz-thumb-btn.active,
+.lz-thumb-btn:hover {
+  border-color: var(--lz-cyan);
+}
