@@ -12,6 +12,8 @@ export default function Carrito({
   const [metodoPago, setMetodoPago] = useState('mercadopago');
   const [procesando, setProcesando] = useState(false);
   const [mostrarPasarela, setMostrarPasarela] = useState(false);
+  const [esperandoMercadoPago, setEsperandoMercadoPago] = useState(false);
+  const [urlMercadoPago, setUrlMercadoPago] = useState('');
   const [boletaGenerada, setBoletaGenerada] = useState(null);
   const [errorPago, setErrorPago] = useState('');
 
@@ -30,44 +32,55 @@ export default function Carrito({
   const formatearCLP = (valor) =>
     new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP' }).format(valor);
 
-  // Detecta el regreso automático desde Mercado Pago Checkout Pro
+  // Registra la boleta en Spring Boot y muestra el comprobante en LagZero
+  const registrarYMostrarBoletaMP = async (paymentId = null) => {
+    setProcesando(true);
+    let folioFinal = paymentId || Math.floor(100000 + Math.random() * 900000);
+
+    try {
+      const boleta = await crearBoleta({
+        usuarioEmail: usuario?.email || 'cliente@lagzero.cl',
+        metodoPago: 'Mercado Pago Checkout Pro',
+        total,
+        detalles: carrito.map((item) => ({
+          productoId: item.id,
+          nombreProducto: item.nombre,
+          cantidad: item.cantidad,
+          precioUnitario: item.precio
+        }))
+      });
+      if (boleta?.id) {
+        folioFinal = boleta.id;
+      }
+    } catch {
+      // Si falla el registro remoto, igualmente emite el comprobante local
+    }
+
+    setBoletaGenerada({
+      folio: folioFinal,
+      fecha: new Date().toLocaleString('es-CL'),
+      cliente: usuario?.nombre || 'Cliente LagZero',
+      email: usuario?.email || '',
+      metodo: 'Mercado Pago Checkout Pro',
+      ultimosDigitos: 'MP-OK',
+      items: [...carrito],
+      total
+    });
+
+    setEsperandoMercadoPago(false);
+    setProcesando(false);
+    vaciarCarrito();
+  };
+
+  // Detecta el regreso automático por URL (?pago=exito)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const estadoPago = params.get('pago');
     const paymentId = params.get('payment_id') || params.get('collection_id');
 
     if (estadoPago === 'exito' && carrito.length > 0) {
-      const guardarCompraMP = async () => {
-        try {
-          await crearBoleta({
-            usuarioEmail: usuario?.email || 'cliente@lagzero.cl',
-            metodoPago: 'Mercado Pago Checkout Pro',
-            total,
-            detalles: carrito.map((item) => ({
-              productoId: item.id,
-              nombreProducto: item.nombre,
-              cantidad: item.cantidad,
-              precioUnitario: item.precio
-            }))
-          });
-        } catch {
-          // Si falla el registro remoto, igualmente emite comprobante
-        }
-
-        setBoletaGenerada({
-          folio: paymentId || Math.floor(100000 + Math.random() * 900000),
-          fecha: new Date().toLocaleString('es-CL'),
-          cliente: usuario?.nombre || 'Cliente LagZero',
-          email: usuario?.email || '',
-          metodo: 'Mercado Pago Checkout Pro',
-          ultimosDigitos: 'MP-OK',
-          items: [...carrito],
-          total
-        });
-        vaciarCarrito();
-        window.history.replaceState({}, '', '/carrito');
-      };
-      guardarCompraMP();
+      registrarYMostrarBoletaMP(paymentId);
+      window.history.replaceState({}, '', '/carrito');
     } else if (estadoPago === 'error') {
       setErrorPago('El pago en Mercado Pago fue rechazado o cancelado.');
       window.history.replaceState({}, '', '/carrito');
@@ -85,8 +98,12 @@ export default function Carrito({
     try {
       if (metodoPago === 'mercadopago') {
         const respuestaMP = await iniciarPagoMercadoPago(carrito, usuario);
-        if (respuestaMP?.sandbox_init_point || respuestaMP?.init_point) {
-          window.location.href = respuestaMP.sandbox_init_point || respuestaMP.init_point;
+        const linkMP = respuestaMP?.sandbox_init_point || respuestaMP?.init_point;
+
+        if (linkMP) {
+          setUrlMercadoPago(linkMP);
+          setEsperandoMercadoPago(true);
+          window.open(linkMP, '_blank', 'noopener,noreferrer');
           return;
         }
       }
@@ -357,6 +374,80 @@ export default function Carrito({
         </div>
       )}
 
+      {/* MODAL DE CONFIRMACIÓN MIENTRAS PAGAS EN LA PESTAÑA DE MERCADO PAGO */}
+      {esperandoMercadoPago && (
+        <div
+          className="modal d-block"
+          style={{ backgroundColor: 'rgba(0,0,0,0.85)' }}
+          tabIndex="-1"
+        >
+          <div className="modal-dialog modal-dialog-centered">
+            <div className="modal-content bg-dark text-white border-info shadow-lg">
+              <div className="modal-header border-secondary">
+                <div>
+                  <span className="badge bg-info text-dark mb-1">
+                    MERCADO PAGO ABIERTO EN OTRA PESTAÑA
+                  </span>
+                  <h5 className="modal-title fw-bold">
+                    Completa tu pago de {formatearCLP(total)}
+                  </h5>
+                </div>
+                <button
+                  type="button"
+                  className="btn-close btn-close-white"
+                  onClick={() => setEsperandoMercadoPago(false)}
+                />
+              </div>
+
+              <div className="modal-body text-center py-4">
+                <p className="text-light mb-3">
+                  Se abrió la pasarela oficial de <strong>Mercado Pago Sandbox</strong> en una nueva pestaña.
+                </p>
+                <div className="alert alert-secondary py-2 small text-start mb-4">
+                  1. Completa el pago en la pestaña de Mercado Pago.<br />
+                  2. Cuando veas la pantalla verde <strong>"¡Listo! Tu pago ya se acreditó"</strong>, regresa aquí y presiona el botón verde.
+                </div>
+
+                <div className="d-grid gap-2">
+                  <button
+                    type="button"
+                    className="btn btn-success fw-bold py-2"
+                    disabled={procesando}
+                    onClick={() => registrarYMostrarBoletaMP()}
+                  >
+                    {procesando
+                      ? 'Generando comprobante...'
+                      : '✓ Ya pagué — Generar mi Boleta LAGZERO'}
+                  </button>
+
+                  {urlMercadoPago && (
+                    <a
+                      href={urlMercadoPago}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn btn-outline-info btn-sm mt-1"
+                    >
+                      Volver a abrir ventana de Mercado Pago
+                    </a>
+                  )}
+                </div>
+              </div>
+
+              <div className="modal-footer border-secondary">
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary btn-sm"
+                  onClick={() => setEsperandoMercadoPago(false)}
+                >
+                  Cancelar operación
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL SIMULADO PARA WEBPAY PLUS */}
       {mostrarPasarela && (
         <div
           className="modal d-block"
