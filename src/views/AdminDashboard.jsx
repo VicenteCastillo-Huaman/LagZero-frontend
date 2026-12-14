@@ -1,18 +1,19 @@
 import { useState } from 'react';
 import { crearProducto, actualizarProducto, eliminarProducto } from '../services/api.js';
+import AdminVentas from './AdminVentas.jsx';
+import AdminUsuarios from './AdminUsuarios.jsx';
+
+const CATEGORIAS = ['Consolas', 'Hardware PC', 'Periféricos', 'Monitores', 'Notebooks Gamer', 'Sillas Gamer'];
+
+const FORM_VACIO = {
+  id: null, nombre: '', marca: '', precio: '', precioAnterior: '', stock: '',
+  categoriaNombre: 'Periféricos', imagen: '', descripcion: '', oferta: false
+};
 
 export default function AdminDashboard({ productos, recargarProductos, usuario }) {
-  const [form, setForm] = useState({
-    id: null,
-    nombre: '',
-    marca: '',
-    precio: '',
-    stock: '',
-    categoriaNombre: 'Periféricos',
-    descripcion: '',
-    oferta: false
-  });
+  const [form, setForm] = useState({FORM_VACIO});
   const [mensaje, setMensaje] = useState('');
+  const [pestana, setPestana] = useState('productos');
 
   if (!usuario || usuario.rol !== 'ADMIN') {
     return (
@@ -32,7 +33,10 @@ export default function AdminDashboard({ productos, recargarProductos, usuario }
       precio: Number(form.precio),
       stock: Number(form.stock),
       descripcion: form.descripcion,
-      oferta: Boolean(form.oferta)
+      oferta: Boolean(form.oferta),
+      categoriaNombre: form.categoriaNombre,
+      imagen: form.imagen,
+      precioAnterior: form.precioAnterior === '' ? null : Number(form.precioAnterior)
     };
 
     try {
@@ -57,7 +61,7 @@ export default function AdminDashboard({ productos, recargarProductos, usuario }
       marca: p.marca || '',
       precio: p.precio,
       stock: p.stock,
-      categoriaNombre: p.categoriaNombre || 'Periféricos',
+      categoriaNombre: CATEGORIAS.includes(p.categoriaNombre) ? p.categoriaNombre : '', imagen: p.imagen || '', precioAnterior: p.precioAnterior ?? '',
       descripcion: p.descripcion || '',
       oferta: Boolean(p.oferta)
     });
@@ -83,6 +87,17 @@ export default function AdminDashboard({ productos, recargarProductos, usuario }
 
       {mensaje && <div className="alert alert-info py-2">{mensaje}</div>}
 
+      <div className="d-flex gap-2 mb-3">
+        {['productos', 'ventas', 'usuarios'].map((p) => (
+        <button key={p} type="button" className={`btn text-capitalize ${pestana === p ? 'btn-warning' : 'btn-outline-warning'}`} onClick={() => setPestana(p)}>{p}</button>
+          ))}
+        </div>
+
+        {pestana === 'ventas' && <AdminVentas />}
+        {pestana === 'usuarios' && <AdminUsuarios usuarioActual={usuario} />}
+
+        {pestana === 'productos' && (
+
       <div className="row g-4">
         {/* Formulario CRUD */}
         <div className="col-lg-4">
@@ -105,6 +120,17 @@ export default function AdminDashboard({ productos, recargarProductos, usuario }
                 <label className="form-label small">Stock</label>
                 <input type="number" className="form-control input-lz" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} required />
               </div>
+            </div>
+            <div className="mb-2">
+              <label className="form-label small">Categoría</label>
+              <select className="form-select input-lz" value={form.categoriaNombre} onChange={(e) => setForm({ ...form, categoriaNombre: e.target.value })} required>
+                <option value="">Selecciona una categoría</option>
+                {CATEGORIAS.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </div>
+            <div className="mb-2">
+              <label className="form-label small">URL de imagen</label>
+              <input className="form-control input-lz" value={form.imagen} onChange={(e) => setForm({ ...form, imagen: e.target.value })} />
             </div>
             <div className="mb-2">
               <label className="form-label small">Descripción</label>
@@ -161,6 +187,7 @@ export default function AdminDashboard({ productos, recargarProductos, usuario }
           </div>
         </div>
       </div>
+      )}
     </section>
   );
 }

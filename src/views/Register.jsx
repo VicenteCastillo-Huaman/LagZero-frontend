@@ -24,7 +24,7 @@ export default function Register({ setVista }) {
     if (!validar()) return;
 
     try {
-      await registrarUsuario({ nombre, email, password });
+      await registrarUsuario(nombre, email, password);
       setExito(true);
       setTimeout(() => setVista('login'), 1500);
     } catch (err) {

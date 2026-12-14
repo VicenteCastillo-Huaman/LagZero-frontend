@@ -1,4 +1,4 @@
-const API_URL = 'http://localhost:8080/api';
+const API_URL = 'http://localhost:8080/api/v1';
 
 const authHeaders = () => {
   const token = localStorage.getItem('token');
@@ -170,3 +170,15 @@ export async function iniciarPagoMercadoPago(items, usuario) {
     return { modoSandboxLocal: true };
   }
 }
+
+async function peticionAdmin(ruta, opciones = {}) {
+  const res = await fetch(`${API_URL}${ruta}`, { ...opciones, headers: authHeaders() });
+  if (!res.ok) throw new Error(`Error ${res.status}. Prueba cerrar sesión y volver a entrar.`);
+  return res.status === 204 ? null : res.json();
+}
+
+export const listarBoletas = () => peticionAdmin('/boletas');
+export const listarUsuarios = () => peticionAdmin('/usuarios');
+export const actualizarUsuario = (id, datos) =>
+  peticionAdmin(`/usuarios/${id}`, { method: 'PUT', body: JSON.stringify(datos) });
+export const eliminarUsuario = (id) => peticionAdmin(`/usuarios/${id}`, { method: 'DELETE' });
